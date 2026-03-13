@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # API Gateway
+  api-gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=api_gateway_db
+      - DB_USER=root
+      - DB_PASSWORD=password
+      - JWT_SECRET=${JWT_SECRET:-your-super-secret-key}
+      - JWT_EXPIRES_IN=24h
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - USER_SERVICE_URL=http://user-service:3002
+      - PRODUCT_SERVICE_URL=http://product-service:3003
+      - ORDER_SERVICE_URL=http://order-service:3004
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - gateway-network
+    restart: unless-stopped
+
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-gateway
+    environment:
+      - MYSQL_ROOT_PASSWORD=password
+      - MYSQL_DATABASE=api_gateway_db
+      - MYSQL_USER=gateway_user
+      - MYSQL_PASSWORD=gateway_pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    networks:
+      - gateway-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    restart: unless-stopped
+
+  # Redis (optional - untuk caching)
+  redis:
+    image: redis:7-alpine
+    container_name: redis-gateway
+    ports:
+      - "6379:6379"
+    networks:
+      - gateway-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+
+networks:
+  gateway-network:
+    driver: bridge
