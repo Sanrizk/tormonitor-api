@@ -69,7 +69,7 @@ app.use((req, res) => {
 });
 
 // Error handler
-app.use(errorMiddleware);
+app.use(errorMiddleware.errorHandler);
 
 // Start server
 const PORT = config.port || 3000;

@@ -18,7 +18,7 @@ const Token = sequelize.define('Token', {
     onDelete: 'CASCADE',
   },
   token: {
-    type: DataTypes.TEXT,
+    type: DataTypes.STRING(255),
     allowNull: false,
   },
   type: {
